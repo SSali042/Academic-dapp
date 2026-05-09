@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AcademicDApp — Étudiant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #5b6af7;
+    --accent2: #3dffc0;
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --danger: #ff5f5f;
+    --success: #3dffc0;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; display: grid; grid-template-rows: 56px 1fr; }
+
+  /* Header */
+  header { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .logo { font-family: var(--mono); font-size: 13px; color: var(--accent2); letter-spacing: 2px; }
+  .logo span { color: var(--accent); }
+  .role-badge { margin-left: auto; font-size: 11px; font-family: var(--mono); background: rgba(91,106,247,.15); color: var(--accent); border: 1px solid rgba(91,106,247,.3); padding: 3px 10px; border-radius: 20px; }
+  .wallet-btn { font-family: var(--mono); font-size: 11px; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; transition: all .2s; }
+  .wallet-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .wallet-btn.connected { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Layout */
+  main { display: grid; grid-template-columns: 340px 1fr 320px; gap: 0; height: calc(100vh - 56px); overflow: hidden; }
+
+  /* Column styles */
+  .col { overflow-y: auto; border-right: 1px solid var(--border); }
+  .col:last-child { border-right: none; }
+  .col-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: var(--bg); z-index: 1; }
+  .col-title { font-size: 11px; font-family: var(--mono); color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .col-count { font-size: 11px; font-family: var(--mono); background: var(--surface); color: var(--accent); padding: 1px 7px; border-radius: 10px; }
+
+  /* Announcements column */
+  .announcement-list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .ann-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; cursor: pointer; transition: all .2s; }
+  .ann-card:hover { border-color: var(--accent); transform: translateX(2px); }
+  .ann-card.selected { border-color: var(--accent); background: rgba(91,106,247,.08); }
+  .ann-meta { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tag { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 4px; }
+  .tag.exam { background: rgba(255,95,95,.15); color: #ff9f9f; border: 1px solid rgba(255,95,95,.2); }
+  .tag.homework { background: rgba(91,106,247,.15); color: #9ba6ff; border: 1px solid rgba(91,106,247,.2); }
+  .tag.schedule { background: rgba(61,255,192,.15); color: #3dffc0; border: 1px solid rgba(61,255,192,.2); }
+  .tag.general { background: rgba(120,120,160,.15); color: var(--muted); border: 1px solid var(--border); }
+  .tag.group { background: rgba(255,200,80,.1); color: #ffc855; border: 1px solid rgba(255,200,80,.2); }
+  .ann-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .ann-preview { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .ann-time { font-size: 10px; font-family: var(--mono); color: var(--muted); margin-top: 8px; }
+  .ack-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .ack-btn { font-size: 10px; font-family: var(--mono); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--accent2); color: var(--accent2); background: transparent; cursor: pointer; transition: all .2s; }
+  .ack-btn:hover { background: rgba(61,255,192,.1); }
+  .ack-btn.done { border-color: var(--border); color: var(--muted); cursor: default; }
+  .ack-btn:disabled { opacity: .5; cursor: default; }
+
+  /* Chat column */
+  .chat-col { display: flex; flex-direction: column; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 85%; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.6; }
+  .msg.user { align-self: flex-end; background: rgba(91,106,247,.2); border: 1px solid rgba(91,106,247,.3); border-bottom-right-radius: 4px; }
+  .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg.system { align-self: center; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .msg .sources { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .chat-input-area { padding: 16px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .chat-input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; resize: none; height: 42px; transition: border-color .2s; }
+  .chat-input:focus { border-color: var(--accent); }
+  .send-btn { background: var(--accent); border: none; border-radius: 8px; color: white; font-family: var(--mono); font-size: 12px; padding: 0 16px; cursor: pointer; transition: opacity .2s; }
+  .send-btn:hover { opacity: .85; }
+  .send-btn:disabled { opacity: .4; cursor: default; }
+  .typing { display: flex; gap: 4px; align-items: center; padding: 10px 14px; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce .9s infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  /* Verify column */
+  .verify-col { padding: 16px; }
+  .verify-drop { border: 2px dashed var(--border); border-radius: 12px; padding: 32px 20px; text-align: center; cursor: pointer; transition: all .2s; margin-bottom: 16px; }
+  .verify-drop:hover, .verify-drop.drag { border-color: var(--accent); background: rgba(91,106,247,.05); }
+  .verify-drop-icon { font-size: 32px; margin-bottom: 12px; }
+  .verify-drop p { font-size: 12px; color: var(--muted); }
+  .verify-result { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-top: 12px; }
+  .verify-result.valid { border-color: var(--success); }
+  .verify-result.invalid { border-color: var(--danger); }
+  .verify-label { font-size: 10px; font-family: var(--mono); color: var(--muted); margin-bottom: 4px; }
+  .verify-value { font-size: 12px; font-family: var(--mono); word-break: break-all; }
+  .status-icon { font-size: 24px; text-align: center; margin-bottom: 8px; }
+  .hash-display { font-size: 9px; font-family: var(--mono); color: var(--muted); word-break: break-all; background: rgba(0,0,0,.3); padding: 8px; border-radius: 6px; margin-top: 8px; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Loading */
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ACADEMIC<span>CHAIN</span></div>
+  <div class="role-badge">ÉTUDIANT</div>
+  <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">Connecter MetaMask</button>
+</header>
+
+<main>
+  <!-- Col 1: Announcements -->
+  <div class="col">
+    <div class="col-header">
+      <span class="col-title">Annonces</span>
+      <span class="col-count" id="annCount">0</span>
+      <button onclick="loadAnnouncements()" style="margin-left:auto;font-size:10px;font-family:var(--mono);background:transparent;border:1px solid var(--border);color:var(--muted);padding:3px 10px;border-radius:4px;cursor:pointer">↻ Refresh</button>
+    </div>
+    <div class="announcement-list" id="annList">
+      <div class="empty-state">Connectez votre wallet pour voir vos annonces</div>
+    </div>
+  </div>
+
+  <!-- Col 2: Chat -->
+  <div class="col chat-col">
+    <div class="col-header">
+      <span class="col-title">Assistant IA</span>
+      <span class="col-count" style="background:rgba(61,255,192,.1);color:var(--accent2)">RAG</span>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg system">Bonjour ! Je suis votre assistant académique. Posez-moi vos questions sur les cours, examens et devoirs.</div>
+    </div>
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chatInput" placeholder="Quand est le prochain examen ?" rows="1" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">Envoyer</button>
+    </div>
+  </div>
+
+  <!-- Col 3: Document verifier -->
+  <div class="col verify-col">
+    <div class="col-header" style="margin: -16px -16px 16px; padding: 16px 20px;">
+      <span class="col-title">Vérification Documents</span>
+    </div>
+    <div class="verify-drop" id="dropZone"
+      ondragover="event.preventDefault(); this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)"
+      onclick="document.getElementById('fileInput').click()">
+      <div class="verify-drop-icon">📄</div>
+      <p>Glissez un fichier ici<br>ou cliquez pour sélectionner</p>
+      <p style="margin-top:8px;font-size:10px;font-family:var(--mono)">SHA-256 vérifié on-chain</p>
+    </div>
+    <input type="file" id="fileInput" style="display:none" onchange="verifyFile(this.files[0])">
+    <div id="verifyResult"></div>
+
+    <!-- Blockchain info panel -->
+    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px;">
+      <div class="verify-label">RÉSEAU BLOCKCHAIN</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono)">
+          <span style="color:var(--muted)">Network</span>
+          <span style="color:var(--accent2)">Hardhat local</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono)">
+          <span style="color:var(--muted)">Chain ID</span>
+          <span>31337</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono)">
+          <span style="color:var(--muted)">Wallet</span>
+          <span id="walletDisplay" style="color:var(--muted)">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono)">
+          <span style="color:var(--muted)">Groupe</span>
+          <span id="groupDisplay" style="color:var(--muted)">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API = "http://localhost:3001/api";
+let walletAddress = null;
+let studentGroup  = "ALL";
+
+// ─── MetaMask ───────────────────────────────
+async function connectWallet() {
+  if (!window.ethereum) {
+    alert("MetaMask requis. Installez MetaMask puis rechargez la page.");
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    walletAddress = accounts[0];
+    const btn = document.getElementById("walletBtn");
+    btn.textContent = walletAddress.slice(0,6) + "…" + walletAddress.slice(-4);
+    btn.classList.add("connected");
+    document.getElementById("walletDisplay").textContent = walletAddress.slice(0,8) + "…";
+    await loadAnnouncements();
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// ─── Announcements ───────────────────────────
+async function loadAnnouncements() {
+  try {
+    const url = `${API}/announcements${studentGroup !== "ALL" ? `?group=${studentGroup}` : ""}`;
+    const res = await fetch(url);
+    const { announcements } = await res.json();
+    renderAnnouncements(announcements || []);
+  } catch (e) {
+    console.error("Erreur chargement annonces:", e);
+  }
+}
+
+function renderAnnouncements(list) {
+  document.getElementById("annCount").textContent = list.length;
+  const container = document.getElementById("annList");
+  if (!list.length) {
+    container.innerHTML = '<div class="empty-state">Aucune annonce pour votre groupe</div>';
+    return;
+  }
+  container.innerHTML = list.map(a => `
+    <div class="ann-card" id="card-${a.id}" onclick="selectAnn(${JSON.stringify(a).replace(/"/g,'&quot;')})">
+      <div class="ann-meta">
+        <span class="tag ${a.category}">${a.category}</span>
+        <span class="tag group">${a.targetGroup}</span>
+      </div>
+      <div class="ann-title">${escHtml(a.title)}</div>
+      <div class="ann-preview">${escHtml((a.content||"").slice(0,80))}…</div>
+      <div class="ann-time">${a.timestamp ? new Date(a.timestamp*1000).toLocaleString("fr-FR") : ""}</div>
+      <div class="ack-row">
+        <a href="#" onclick="event.stopPropagation();verifyAnn('${a.id}','${escHtml(a.content||"")}')" style="font-size:10px;font-family:var(--mono);color:var(--accent)">⛓ Vérifier intégrité</a>
+        <button class="ack-btn" id="ack-${a.id}" onclick="event.stopPropagation();acknowledge('${a.id}')">
+          ✓ Lu
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function selectAnn(ann) {
+  document.querySelectorAll(".ann-card").forEach(c => c.classList.remove("selected"));
+  document.getElementById(`card-${ann.id}`)?.classList.add("selected");
+  // Pre-fill chat with context
+  document.getElementById("chatInput").value = `Explique-moi l'annonce : "${ann.title}"`;
+}
+
+async function verifyAnn(id, content) {
+  const enc = encodeURIComponent(content);
+  const res = await fetch(`${API}/announcement/verify/${id}?content=${enc}`);
+  const data = await res.json();
+  addMessage("system", `Annonce #${id} — intégrité: ${data.isValid ? "✅ VALIDE" : "❌ ALTÉRÉE"} | Hash: ${(data.contentHash||"").slice(0,18)}…`);
+}
+
+async function acknowledge(id) {
+  const btn = document.getElementById(`ack-${id}`);
+  if (!walletAddress) { alert("Connectez MetaMask d'abord"); return; }
+  btn.disabled = true;
+  btn.textContent = "Signature…";
+  try {
+    // In production: MetaMask signs the TX client-side via window.ethereum
+    // Here we use the backend proxy with a demo student private key
+    const STUDENT_KEY = "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a";
+    const res = await fetch(`${API}/acknowledge/${id}`, {
+      method: "POST",
+      headers: { "Content-Type":"application/json" },
+      body: JSON.stringify({ studentPrivateKey: STUDENT_KEY })
+    });
+    const data = await res.json();
+    if (data.success) {
+      btn.textContent = "✓ Confirmé";
+      btn.classList.add("done");
+      addMessage("system", `✅ Accusé de réception enregistré on-chain | TX: ${(data.txHash||"").slice(0,18)}…`);
+    } else {
+      btn.textContent = "Erreur";
+    }
+  } catch(e) {
+    btn.textContent = "Erreur";
+    console.error(e);
+  }
+}
+
+// ─── Chat ───────────────────────────────────
+async function sendMessage() {
+  const input = document.getElementById("chatInput");
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = "";
+  addMessage("user", question);
+  document.getElementById("sendBtn").disabled = true;
+  // Typing indicator
+  const typingId = addTyping();
+  try {
+    const res = await fetch(`${API}/chat`, {
+      method: "POST",
+      headers: { "Content-Type":"application/json" },
+      body: JSON.stringify({ question, walletAddress: walletAddress||"anonymous", group: studentGroup })
+    });
+    const data = await res.json();
+    removeTyping(typingId);
+    const sourceText = data.sources?.length
+      ? `<div class="sources">📚 Sources: ${data.sources.map(s => `${s.type} #${s.id}`).join(", ")}</div>`
+      : "";
+    addMessage("assistant", (data.answer||data.error||"Erreur inconnue") + sourceText, true);
+  } catch(e) {
+    removeTyping(typingId);
+    addMessage("assistant", "Erreur de connexion au backend. Vérifiez que le serveur est démarré.");
+  }
+  document.getElementById("sendBtn").disabled = false;
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function addMessage(role, html, isHtml = false) {
+  const container = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  if (isHtml) div.innerHTML = html; else div.textContent = html;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div.id = `msg-${Date.now()}`;
+}
+
+function addTyping() {
+  const container = document.getElementById("chatMessages");
+  const div = document.createElement("div");
+  const id = `typing-${Date.now()}`;
+  div.id = id; div.className = "msg assistant";
+  div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  document.getElementById(id)?.remove();
+}
+
+// ─── Document verification ───────────────────
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("dropZone").classList.remove("drag");
+  const file = e.dataTransfer.files[0];
+  if (file) verifyFile(file);
+}
+
+async function verifyFile(file) {
+  if (!file) return;
+  const result = document.getElementById("verifyResult");
+  result.innerHTML = `<div class="verify-result"><div style="text-align:center"><div class="spinner"></div></div><p style="text-align:center;font-size:12px;margin-top:8px;color:var(--muted)">Calcul SHA-256 et vérification on-chain…</p></div>`;
+
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${API}/document/verify`, { method: "POST", body: formData });
+    const data = await res.json();
+
+    const cls = data.isValid ? "valid" : "invalid";
+    const icon = data.isValid ? "✅" : "❌";
+    const label = data.isValid ? "DOCUMENT AUTHENTIQUE" : "DOCUMENT NON ENREGISTRÉ";
+    result.innerHTML = `
+      <div class="verify-result ${cls}">
+        <div class="status-icon">${icon}</div>
+        <div style="text-align:center;font-family:var(--mono);font-size:12px;color:${data.isValid ? "var(--success)" : "var(--danger)"};">${label}</div>
+        <div style="margin-top:12px">
+          <div class="verify-label">FICHIER</div>
+          <div class="verify-value">${escHtml(file.name)}</div>
+        </div>
+        ${data.isValid ? `<div style="margin-top:8px"><div class="verify-label">ID DOCUMENT ON-CHAIN</div><div class="verify-value">#${data.documentId}</div></div>` : ""}
+        <div class="hash-display">${data.fileHash}</div>
+      </div>`;
+  } catch(e) {
+    result.innerHTML = `<div class="verify-result invalid"><p style="font-size:12px;color:var(--danger)">Erreur: ${e.message}</p></div>`;
+  }
+}
+
+function escHtml(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// Auto-load on page open
+loadAnnouncements();
+</script>
+</body>
+</html>

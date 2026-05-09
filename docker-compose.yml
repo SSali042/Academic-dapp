@@ -1,0 +1,113 @@
+version: "3.8"
+
+# ─────────────────────────────────────────────────────────────
+#  Hyperledger Besu — Private 4-node QBFT Network
+#  Extension bonus (+5 pts) — Module 17
+#
+#  Usage:
+#    docker-compose up -d
+#    # Then deploy with:
+#    npx hardhat ignition deploy ./ignition/modules/Deploy.ts --network besu
+# ─────────────────────────────────────────────────────────────
+
+networks:
+  besu-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.240.0/24
+
+services:
+  # ── Bootnode ──────────────────────────────────────────────
+  besu-node1:
+    image: hyperledger/besu:latest
+    container_name: besu-node1
+    networks:
+      besu-network:
+        ipv4_address: 172.16.240.10
+    ports:
+      - "8545:8545"   # JSON-RPC HTTP
+      - "8546:8546"   # WebSocket
+    volumes:
+      - ./besu/node1:/data
+      - ./besu/genesis.json:/genesis.json
+    command: >
+      --data-path=/data
+      --genesis-file=/genesis.json
+      --rpc-http-enabled
+      --rpc-http-api=ETH,NET,QBFT,WEB3,DEBUG
+      --rpc-http-cors-origins="*"
+      --rpc-http-host=0.0.0.0
+      --host-allowlist="*"
+      --p2p-host=172.16.240.10
+      --p2p-port=30303
+      --min-gas-price=0
+      --profile=ENTERPRISE
+
+  besu-node2:
+    image: hyperledger/besu:latest
+    container_name: besu-node2
+    networks:
+      besu-network:
+        ipv4_address: 172.16.240.11
+    depends_on: [besu-node1]
+    volumes:
+      - ./besu/node2:/data
+      - ./besu/genesis.json:/genesis.json
+    command: >
+      --data-path=/data
+      --genesis-file=/genesis.json
+      --bootnodes=enode://BOOTNODE_ENODE@172.16.240.10:30303
+      --p2p-host=172.16.240.11
+      --p2p-port=30303
+      --min-gas-price=0
+      --profile=ENTERPRISE
+
+  besu-node3:
+    image: hyperledger/besu:latest
+    container_name: besu-node3
+    networks:
+      besu-network:
+        ipv4_address: 172.16.240.12
+    depends_on: [besu-node1]
+    volumes:
+      - ./besu/node3:/data
+      - ./besu/genesis.json:/genesis.json
+    command: >
+      --data-path=/data
+      --genesis-file=/genesis.json
+      --bootnodes=enode://BOOTNODE_ENODE@172.16.240.10:30303
+      --p2p-host=172.16.240.12
+      --p2p-port=30303
+      --min-gas-price=0
+      --profile=ENTERPRISE
+
+  besu-node4:
+    image: hyperledger/besu:latest
+    container_name: besu-node4
+    networks:
+      besu-network:
+        ipv4_address: 172.16.240.13
+    depends_on: [besu-node1]
+    volumes:
+      - ./besu/node4:/data
+      - ./besu/genesis.json:/genesis.json
+    command: >
+      --data-path=/data
+      --genesis-file=/genesis.json
+      --bootnodes=enode://BOOTNODE_ENODE@172.16.240.10:30303
+      --p2p-host=172.16.240.13
+      --p2p-port=30303
+      --min-gas-price=0
+      --profile=ENTERPRISE
+
+  # ── Block Explorer (optional) ──────────────────────────────
+  explorer:
+    image: consensys/quorum-explorer:latest
+    container_name: besu-explorer
+    networks: [besu-network]
+    ports:
+      - "25000:25000"
+    environment:
+      - HTTP_PORT=25000
+      - EXPLORER_BESU_URL=http://172.16.240.10:8545

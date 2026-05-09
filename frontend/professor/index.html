@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AcademicDApp — Professeur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --surface: #0d1120;
+    --card: #131828;
+    --border: #1e2540;
+    --accent: #e8a93d;
+    --accent2: #5b6af7;
+    --text: #e8ecff;
+    --muted: #6878a0;
+    --danger: #ff5f6d;
+    --success: #3dffc0;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 28px; height: 56px; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .logo { font-family: var(--mono); font-size: 13px; color: var(--accent); letter-spacing: 2px; }
+  .logo span { color: var(--accent2); }
+  .role-badge { font-size: 11px; font-family: var(--mono); background: rgba(232,169,61,.12); color: var(--accent); border: 1px solid rgba(232,169,61,.25); padding: 3px 10px; border-radius: 20px; }
+  .wallet-btn { margin-left: auto; font-family: var(--mono); font-size: 11px; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 6px; cursor: pointer; transition: all .2s; }
+  .wallet-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .wallet-btn.connected { border-color: var(--success); color: var(--success); }
+
+  .app { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; gap: 0; padding: 28px; gap: 20px; max-width: 1400px; margin: 0 auto; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .card-header { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .card-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .card-icon.yellow { background: rgba(232,169,61,.15); }
+  .card-icon.blue { background: rgba(91,106,247,.15); }
+  .card-icon.green { background: rgba(61,255,192,.1); }
+  .card-icon.red { background: rgba(255,95,109,.1); }
+  .card-title { font-size: 13px; font-weight: 600; }
+  .card-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .card-body { padding: 20px 22px; }
+
+  /* Form */
+  label { font-size: 11px; font-family: var(--mono); color: var(--muted); display: block; margin-bottom: 5px; letter-spacing: .5px; }
+  input, textarea, select {
+    width: 100%; background: rgba(0,0,0,.3); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; color: var(--text);
+    font-family: var(--sans); font-size: 13px; outline: none; transition: border-color .2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--card); }
+  textarea { resize: vertical; min-height: 90px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .form-field { margin-bottom: 14px; }
+  .btn { width: 100%; padding: 11px; border-radius: 8px; border: none; font-family: var(--mono); font-size: 12px; cursor: pointer; transition: all .2s; letter-spacing: .5px; }
+  .btn-primary { background: var(--accent); color: #0a0a0f; font-weight: 500; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:disabled { opacity: .5; cursor: default; }
+  .btn-secondary { background: rgba(91,106,247,.15); color: var(--accent2); border: 1px solid rgba(91,106,247,.3); }
+  .btn-secondary:hover { background: rgba(91,106,247,.25); }
+
+  /* Upload zone */
+  .upload-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 28px; text-align: center; cursor: pointer; transition: all .2s; margin-bottom: 14px; }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent2); background: rgba(91,106,247,.05); }
+  .upload-zone p { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .upload-zone .icon { font-size: 28px; }
+
+  /* Announcements table */
+  .ann-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ann-table th { font-family: var(--mono); font-size: 10px; color: var(--muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-weight: 400; letter-spacing: .5px; }
+  .ann-table td { padding: 10px 12px; border-bottom: 1px solid rgba(30,37,64,.5); vertical-align: top; }
+  .ann-table tr:last-child td { border-bottom: none; }
+  .ann-table tr:hover td { background: rgba(255,255,255,.02); }
+  .tag { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 4px; display: inline-block; }
+  .tag.exam { background: rgba(255,95,109,.12); color: #ff9fa8; border: 1px solid rgba(255,95,109,.2); }
+  .tag.homework { background: rgba(91,106,247,.15); color: #9ba6ff; border: 1px solid rgba(91,106,247,.2); }
+  .tag.schedule { background: rgba(61,255,192,.1); color: #3dffc0; border: 1px solid rgba(61,255,192,.2); }
+  .tag.general { background: rgba(120,120,160,.1); color: var(--muted); border: 1px solid var(--border); }
+  .hash-pill { font-size: 9px; font-family: var(--mono); color: var(--muted); background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 3px; cursor: pointer; }
+  .hash-pill:hover { color: var(--accent); }
+  .ack-bar { display: flex; align-items: center; gap: 6px; }
+  .ack-progress { flex: 1; height: 4px; background: var(--border); border-radius: 2px; }
+  .ack-fill { height: 100%; background: var(--success); border-radius: 2px; transition: width .4s; }
+  .ack-count { font-size: 10px; font-family: var(--mono); color: var(--muted); min-width: 32px; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 12px; font-family: var(--mono); transform: translateY(80px); opacity: 0; transition: all .3s; z-index: 100; max-width: 380px; }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: var(--success); color: var(--success); }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; display: inline-block; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: rgba(0,0,0,.2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-val { font-size: 22px; font-family: var(--mono); color: var(--accent); }
+  .stat-lbl { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .grid-2 { grid-column: span 2; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ACADEMIC<span>CHAIN</span></div>
+  <div class="role-badge">PROFESSEUR</div>
+  <button class="wallet-btn" id="walletBtn" onclick="connectWallet()">Connecter MetaMask</button>
+</header>
+
+<div class="app">
+
+  <!-- ── Publish announcement ── -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon yellow">📢</div>
+      <div>
+        <div class="card-title">Publier une annonce</div>
+        <div class="card-sub">Enregistrement immuable on-chain</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-field">
+        <label>TITRE</label>
+        <input type="text" id="annTitle" placeholder="Ex: Examen final — 15 mai">
+      </div>
+      <div class="form-row">
+        <div>
+          <label>CATÉGORIE</label>
+          <select id="annCategory">
+            <option value="exam">Examen</option>
+            <option value="homework">Devoir</option>
+            <option value="schedule">Emploi du temps</option>
+            <option value="general">Général</option>
+          </select>
+        </div>
+        <div>
+          <label>GROUPE CIBLE</label>
+          <select id="annGroup">
+            <option value="ALL">Tous les groupes</option>
+            <option value="MF1">MF1</option>
+            <option value="MF2">MF2</option>
+            <option value="MF3">MF3</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>CONTENU</label>
+        <textarea id="annContent" placeholder="Détails de l'annonce…"></textarea>
+      </div>
+      <button class="btn btn-primary" id="publishBtn" onclick="publishAnnouncement()">
+        ⛓ Publier sur la blockchain
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Document uploader ── -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-icon blue">📄</div>
+      <div>
+        <div class="card-title">Enregistrer un document</div>
+        <div class="card-sub">Hash SHA-256 → blockchain</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="upload-zone" id="dropZone"
+        ondragover="event.preventDefault(); this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleDrop(event)"
+        onclick="document.getElementById('docFile').click()">
+        <div class="icon">☁</div>
+        <p><strong style="color:var(--text)">Glissez un fichier</strong> ou cliquez</p>
+        <p id="selectedFileName" style="margin-top:6px;color:var(--accent);font-family:var(--mono);font-size:11px"></p>
+      </div>
+      <input type="file" id="docFile" style="display:none" onchange="selectFile(this.files[0])">
+      <div class="form-field">
+        <label>GROUPE CIBLE</label>
+        <select id="docGroup">
+          <option value="ALL">Tous les groupes</option>
+          <option value="MF1">MF1</option>
+          <option value="MF2">MF2</option>
+          <option value="MF3">MF3</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" id="uploadBtn" onclick="uploadDocument()" disabled>
+        Enregistrer le hash on-chain
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Announcement history ── -->
+  <div class="card grid-2">
+    <div class="card-header">
+      <div class="card-icon green">📊</div>
+      <div>
+        <div class="card-title">Historique des annonces</div>
+        <div class="card-sub">Suivi des accusés de réception</div>
+      </div>
+      <button onclick="loadAnnouncements()" style="margin-left:auto;font-size:10px;font-family:var(--mono);background:transparent;border:1px solid var(--border);color:var(--muted);padding:4px 12px;border-radius:4px;cursor:pointer">↻</button>
+    </div>
+    <div class="card-body" style="padding:0">
+      <div class="stat-grid" style="padding:16px 22px 0">
+        <div class="stat"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">ANNONCES</div></div>
+        <div class="stat"><div class="stat-val" id="statAcks">—</div><div class="stat-lbl">ACK TOTAL</div></div>
+        <div class="stat"><div class="stat-val" id="statDocs">0</div><div class="stat-lbl">DOCUMENTS</div></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="ann-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>TITRE</th>
+              <th>CATÉGORIE</th>
+              <th>GROUPE</th>
+              <th>DATE</th>
+              <th>HASH ON-CHAIN</th>
+              <th>ACCUSÉS</th>
+            </tr>
+          </thead>
+          <tbody id="annTableBody">
+            <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);font-size:12px;font-family:var(--mono)">Aucune annonce publiée</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = "http://localhost:3001/api";
+let walletAddress = null;
+let selectedFile  = null;
+const announcements = [];
+let docCount = 0;
+
+// ─── MetaMask ───────────────────────────────
+async function connectWallet() {
+  if (!window.ethereum) { alert("MetaMask requis"); return; }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    walletAddress = accounts[0];
+    const btn = document.getElementById("walletBtn");
+    btn.textContent = walletAddress.slice(0,6) + "…" + walletAddress.slice(-4);
+    btn.classList.add("connected");
+    toast("Wallet connecté : " + walletAddress.slice(0,8) + "…", "success");
+  } catch(e) { console.error(e); }
+}
+
+// ─── Publish ────────────────────────────────
+async function publishAnnouncement() {
+  const title    = document.getElementById("annTitle").value.trim();
+  const category = document.getElementById("annCategory").value;
+  const group    = document.getElementById("annGroup").value;
+  const content  = document.getElementById("annContent").value.trim();
+
+  if (!title || !content) { toast("Remplissez titre et contenu", "error"); return; }
+
+  const btn = document.getElementById("publishBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Publication…';
+
+  try {
+    const res = await fetch(`${API}/announcement`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, category, targetGroup: group, content, walletAddress })
+    });
+    const data = await res.json();
+    if (data.success) {
+      toast(`✅ Annonce #${data.id} publiée | Block ${data.blockNumber}`, "success");
+      announcements.push({ id: data.id, title, category, targetGroup: group, content, contentHash: data.contentHash, txHash: data.txHash, blockNumber: data.blockNumber, timestamp: Math.floor(Date.now()/1000) });
+      renderTable();
+      document.getElementById("annTitle").value = "";
+      document.getElementById("annContent").value = "";
+    } else {
+      toast("Erreur: " + data.error, "error");
+    }
+  } catch(e) {
+    toast("Erreur réseau: " + e.message, "error");
+  }
+  btn.disabled = false;
+  btn.textContent = "⛓ Publier sur la blockchain";
+}
+
+// ─── Document upload ─────────────────────────
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("dropZone").classList.remove("drag");
+  selectFile(e.dataTransfer.files[0]);
+}
+
+function selectFile(file) {
+  selectedFile = file;
+  if (file) {
+    document.getElementById("selectedFileName").textContent = file.name + " (" + (file.size/1024).toFixed(1) + " KB)";
+    document.getElementById("uploadBtn").disabled = false;
+  }
+}
+
+async function uploadDocument() {
+  if (!selectedFile) return;
+  const group = document.getElementById("docGroup").value;
+  const btn   = document.getElementById("uploadBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Enregistrement…';
+
+  try {
+    const fd = new FormData();
+    fd.append("file", selectedFile);
+    fd.append("targetGroup", group);
+    const res  = await fetch(`${API}/document`, { method: "POST", body: fd });
+    const data = await res.json();
+    if (data.success || data.fileHash) {
+      docCount++;
+      document.getElementById("statDocs").textContent = docCount;
+      toast(`📄 Document enregistré | Hash: ${(data.fileHash||"").slice(0,16)}…`, "success");
+      selectedFile = null;
+      document.getElementById("selectedFileName").textContent = "";
+    } else {
+      toast("Erreur: " + data.error, "error");
+    }
+  } catch(e) {
+    toast("Erreur: " + e.message, "error");
+  }
+  btn.disabled = true;
+  btn.textContent = "Enregistrer le hash on-chain";
+}
+
+// ─── Table rendering ─────────────────────────
+async function loadAnnouncements() {
+  try {
+    const res  = await fetch(`${API}/announcements`);
+    const data = await res.json();
+    if (data.announcements) {
+      announcements.length = 0;
+      announcements.push(...data.announcements);
+      renderTable();
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function renderTable() {
+  const tbody = document.getElementById("annTableBody");
+  document.getElementById("statTotal").textContent = announcements.length;
+
+  if (!announcements.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);font-size:12px;font-family:var(--mono)">Aucune annonce publiée</td></tr>`;
+    return;
+  }
+
+  // Fetch ack counts in parallel
+  const counts = await Promise.allSettled(
+    announcements.map(a =>
+      fetch(`${API}/acknowledge/${a.id}/count`).then(r => r.json()).catch(() => ({ count: "?" }))
+    )
+  );
+
+  let totalAcks = 0;
+  tbody.innerHTML = announcements.map((a, i) => {
+    const ackCount = counts[i].status === "fulfilled" ? (counts[i].value.count || 0) : "?";
+    if (typeof ackCount === "number") totalAcks += ackCount;
+    return `
+    <tr>
+      <td style="font-family:var(--mono);color:var(--muted)">#${a.id}</td>
+      <td style="font-weight:600;max-width:200px">${escHtml(a.title)}</td>
+      <td><span class="tag ${a.category}">${a.category}</span></td>
+      <td style="font-family:var(--mono);font-size:11px">${a.targetGroup}</td>
+      <td style="font-family:var(--mono);font-size:10px;color:var(--muted)">${a.timestamp ? new Date(a.timestamp*1000).toLocaleDateString("fr-FR") : "—"}</td>
+      <td>
+        <span class="hash-pill" onclick="copyToClipboard('${a.contentHash||""}')" title="${a.contentHash||""}">
+          ${(a.contentHash||"0x").slice(0,12)}…
+        </span>
+      </td>
+      <td>
+        <div class="ack-bar">
+          <div class="ack-progress"><div class="ack-fill" style="width:${Math.min((ackCount/30)*100,100)}%"></div></div>
+          <span class="ack-count">${ackCount}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("statAcks").textContent = totalAcks || "0";
+}
+
+// ─── Utilities ──────────────────────────────
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text);
+  toast("Hash copié !", "success");
+}
+
+function toast(msg, type = "") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "show " + type;
+  setTimeout(() => el.className = "", 3500);
+}
+
+function escHtml(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+loadAnnouncements();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "academic-dapp",
+  "version": "1.0.0",
+  "description": "Decentralised Academic Assistant - Blockchain + AI",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy": "hardhat ignition deploy ./ignition/modules/Deploy.ts --network localhost",
+    "backend": "cd backend && node server.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^3.0.0",
+    "hardhat": "^2.22.0",
+    "typescript": "^5.4.5",
+    "ts-node": "^10.9.2",
+    "@types/node": "^20.12.0"
+  },
+  "dependencies": {
+    "viem": "^2.10.0",
+    "@openzeppelin/contracts": "^5.0.2"
+  }
+}
